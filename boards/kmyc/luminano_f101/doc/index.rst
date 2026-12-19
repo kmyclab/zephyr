@@ -64,6 +64,21 @@ Expect USR to change state once per second with Blinky. For serial output,
 connect TP1 and TP2 to ground and RX on a 3.3 V USB-to-UART adapter.
 The application console is separate from the USB FEL connection.
 
+Optional D101 A1 display
+************************
+
+With power disconnected, connect the 31-pin KMYC D101 A1 panel to FPC1.
+The CC10128007-31C uses an ILI9881C controller. The shield selects a
+four-lane RGB888 DSI link, PD9 for reset and PWM channel 2 on PD22 for
+the backlight. It leaves touch disabled.
+
+.. code-block:: console
+
+   west build -b luminano_f101 --shield kmyc_d101_a1 -d build/display zephyr/samples/drivers/display
+
+The display sample shows eight vertical bars, a grayscale ramp and a
+white border at 800 x 1280 pixels.
+
 References
 **********
 
