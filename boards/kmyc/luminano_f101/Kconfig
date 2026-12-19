@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config LUMINANO_LVGL_PAGE_FLIP
+	bool "Present LVGL frames through the F101 RGB plane at vertical blank"
+	depends on BOARD_LUMINANO_F101 && LVGL && DISPLAY_SUNXI_RGB565
+	depends on LV_Z_BUFFER_ALLOC_STATIC && !LV_Z_DOUBLE_VDB && !LV_Z_FLUSH_THREAD
+	help
+	  Use the full-screen LVGL buffer and the initial display framebuffer as
+	  a pair. Only change the scanout address after LVGL finishes each frame.

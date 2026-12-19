@@ -79,6 +79,40 @@ the backlight. It leaves touch disabled.
 The display sample shows eight vertical bars, a grayscale ramp and a
 white border at 800 x 1280 pixels.
 
+LVGL with the GT9271 touch panel
+********************************
+
+The KMYC T101 GT9271 touch assembly has a separate six-pin connection.
+Connect it with the board unpowered. J3 and U2 share I2C1 (PD0 SCL,
+PD1 SDA), PD2 INT and PD3 RESET. Use the connector matching the assembly's
+pin order. Select both shields to run the LVGL Widgets demo.
+
+.. code-block:: console
+
+   west update lvgl
+   west build -b luminano_f101 --shield kmyc_d101_a1 --shield kmyc_t101_gt9271 -d build/widgets zephyr/samples/modules/lvgl/demos
+
+The driver reads the controller identity and geometry without replacing
+its factory settings. The LVGL pointer follows one contact. Check the
+Profile, Analytics and Shop tabs and scroll through a list.
+
+The demo uses LVGL direct mode with two RGB565 buffers.
+The F101 presentation code submits the completed frame to the display
+engine at vertical blank. The D101 A1 board overlay gives the display
+engine priority 3 and limits CPU memory traffic to 350 MB/s. On the tested
+board, switching pages with unrestricted CPU traffic caused horizontal
+artifacts even when the reported FIFO underflow count was zero.
+
+Use the serial shell to check the effective bus settings and display
+counters. The driver's integer conversion reports 349 MB/s for the
+350 MB/s setting.
+
+.. code-block:: console
+
+   mbus limit 39
+   mbus prio 16
+   display stats
+
 References
 **********
 
