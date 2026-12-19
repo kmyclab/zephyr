@@ -1,0 +1,72 @@
+.. _luminano_f101:
+
+LumiNano F101
+#############
+
+Overview
+********
+
+LumiNano F101 V2.6 is a display development board based on the Allwinner
+F101S3-CXX with a XuanTie C907 core, 16 MiB of in-package PSRAM and a
+16 MiB SPI NOR device. The board runs RV32 firmware from PSRAM. It uses
+the sun252i_f101 SoC port in the YuzukiHD Zephyr fork.
+
+Hardware
+********
+
+.. list-table::
+   :header-rows: 1
+
+   * - Function
+     - Connection
+     - Notes
+   * - User LED
+     - PD6, U1 pin 8
+     - LED2 (USR), active high through R32. The alias is ``led0``.
+   * - Power LED
+     - 3.3 V
+     - LED1 (PWR) indicates power independently of software.
+   * - Console
+     - TP1 GND, TP2 PB0 TX, TP3 PB1 RX
+     - UART1, 115200 baud, 8 data bits, no parity, 1 stop bit.
+   * - USB download
+     - J1 and SW1
+     - USB-C data cable and the FEL button.
+
+UART4 TX shares PD6 with the user LED. Leave UART4 disabled. The base
+configuration leaves the panel, touch controller and backlight disabled.
+No screen or external LED is required for the first test.
+
+Programming and debugging
+*************************
+
+From a west workspace with Zephyr at ``zephyr/`` and a C907-compatible
+cross compiler configured, build the Blinky sample.
+
+.. code-block:: console
+
+   west build -b luminano_f101 -d build/blinky zephyr/samples/basic/blinky
+
+Hold SW1 while connecting J1 to a USB host, then release SW1. Use xfel
+v1.4.0 with F101-S3 support to initialize PSRAM and run the image.
+
+.. code-block:: console
+
+   xfel version
+   xfel ddr f101-s3
+   xfel write 0x40000000 build/blinky/zephyr/zephyr.bin
+   xfel exec 0x40000000
+
+This leaves SPI NOR unchanged. To run another sample, return to FEL
+and repeat the steps above with the corresponding binary.
+
+Expect USR to change state once per second with Blinky. For serial output,
+connect TP1 and TP2 to ground and RX on a 3.3 V USB-to-UART adapter.
+The application console is separate from the USB FEL connection.
+
+References
+**********
+
+* `F101 Zephyr port <https://github.com/YuzukiHD/zephyr/tree/42bf766fab8ed26927ef0965989dfe680af66157>`_
+* `F101 PSRAM initialization <https://yuzukihd.github.io/YuzukiNeko/boot/psram-init/>`_
+* `xfel F101 support <https://github.com/xboot/xfel/blob/v1.4.0/chips/f101.c>`_
