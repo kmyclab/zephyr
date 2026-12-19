@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config INPUT_GT9271
+	bool "Goodix GT9271 touchscreen"
+	default y
+	depends on DT_HAS_GOODIX_GT9271_ENABLED
+	select I2C
+	select GPIO
+	select INPUT_TOUCH
+	help
+	  Read native touch reports and route one pointer to Zephyr Input.
+	  Preserve the sensor configuration stored in the touch controller.
