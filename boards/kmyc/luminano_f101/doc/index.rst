@@ -96,7 +96,18 @@ The driver reads the controller identity and geometry without replacing
 its factory settings. The LVGL pointer follows one contact. Check the
 Profile, Analytics and Shop tabs and scroll through a list.
 
-The demo uses LVGL direct mode with two RGB565 buffers.
+The default portrait build uses LVGL direct mode with two RGB565 buffers.
+For landscape, turn the panel counterclockwise until its original top
+edge is on the left. Build the same demo in a separate directory.
+
+.. code-block:: console
+
+   west build -b luminano_f101 --shield kmyc_d101_a1 --shield kmyc_t101_gt9271 -d build/widgets-landscape zephyr/samples/modules/lvgl/demos -- -DCONFIG_LUMINANO_LVGL_LANDSCAPE=y
+
+LVGL lays out the widgets at 1280 x 800 and rotates pointer coordinates.
+The landscape build uses one extra 2,048,000-byte RGB565 buffer in PSRAM
+to rotate changed tiles into the two alternating 800 x 1280 scanout buffers.
+
 The F101 presentation code submits the completed frame to the display
 engine at vertical blank. The D101 A1 board overlay gives the display
 engine priority 3 and limits CPU memory traffic to 350 MB/s. On the tested

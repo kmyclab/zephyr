@@ -7,3 +7,11 @@ config LUMINANO_LVGL_PAGE_FLIP
 	help
 	  Use the full-screen LVGL buffer and the initial display framebuffer as
 	  a pair. Only change the scanout address after LVGL finishes each frame.
+
+config LUMINANO_LVGL_LANDSCAPE
+	bool "Use LVGL landscape mode with the panel's top edge on the left"
+	depends on LUMINANO_LVGL_PAGE_FLIP
+	help
+	  Let LVGL rotate pointer input and lay out the UI in landscape.
+	  Rotate changed tiles into the inactive scanout buffer. This needs
+	  one extra full-size RGB565 buffer in PSRAM.

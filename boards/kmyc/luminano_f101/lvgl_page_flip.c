@@ -29,9 +29,19 @@ static uint8_t *front;
 static uint8_t *back;
 static unsigned int frames;
 
+#ifdef CONFIG_LUMINANO_LVGL_LANDSCAPE
+#include "lvgl_landscape.h"
+
+static uint16_t spare[WIDTH * HEIGHT] __aligned(64) __attribute__((section(".luminano_scanout")));
+#endif
+
 static void present(lv_display_t *display, const lv_area_t *area, uint8_t *pixels)
 {
+#ifdef CONFIG_LUMINANO_LVGL_LANDSCAPE
+	landscape_mark(area->x1, area->y1, area->x2, area->y2);
+#else
 	ARG_UNUSED(area);
+#endif
 
 	/* LVGL may flush several dirty rectangles before a single frame is complete. */
 	if (!lv_display_flush_is_last(display)) {
@@ -39,11 +49,16 @@ static void present(lv_display_t *display, const lv_area_t *area, uint8_t *pixel
 		return;
 	}
 
+#ifdef CONFIG_LUMINANO_LVGL_LANDSCAPE
+	landscape_copy((const uint16_t *)pixels, (uint16_t *)back);
+	pixels = back;
+#else
 	if (pixels != back) {
 		LOG_ERR("Unexpected LVGL scanout buffer");
 		lv_display_flush_ready(display);
 		return;
 	}
+#endif
 
 	const struct display_sunxi_rgb image = {
 		.data = pixels,
@@ -52,9 +67,7 @@ static void present(lv_display_t *display, const lv_area_t *area, uint8_t *pixel
 		.stride = STRIDE,
 		.nonblock = false,
 	};
-	/* DIRECT also copies last frame's changed regions into the new drawing
-	 * buffer. Clean those as well as the rectangles rendered this time.
-	 */
+	/* Clean changes from both this frame and the previous flip. */
 	int ret = sys_cache_data_flush_range(pixels, FRAME_BYTES);
 
 	if (ret == 0) {
@@ -62,6 +75,9 @@ static void present(lv_display_t *display, const lv_area_t *area, uint8_t *pixel
 		ret = display_sunxi_show_rgb(screen, &image);
 	}
 	if (ret == 0) {
+#ifdef CONFIG_LUMINANO_LVGL_LANDSCAPE
+		landscape_latched();
+#endif
 		back = front;
 		front = pixels;
 		frames++;
@@ -96,9 +112,21 @@ static int init_page_flip(void)
 		return -EINVAL;
 	}
 
+#ifdef CONFIG_LUMINANO_LVGL_LANDSCAPE
+	/* Keep the panel and its input driver in native coordinates. LVGL
+	 * converts touches to (panel_y, WIDTH - 1 - panel_x) for this rotation.
+	 */
+	back = (uint8_t *)spare;
+	landscape_mark(0, 0, HEIGHT - 1, WIDTH - 1);
+	lv_display_set_buffers(display, draw->data, NULL, FRAME_BYTES,
+			       LV_DISPLAY_RENDER_MODE_DIRECT);
+	lv_display_set_rotation(display, LV_DISPLAY_ROTATION_270);
+	LOG_INF("Landscape %ux%u, RGB565", HEIGHT, WIDTH);
+#else
 	/* The initial scanout must be the second buffer, never the first target. */
 	back = draw->data;
 	lv_display_set_buffers(display, back, front, FRAME_BYTES, LV_DISPLAY_RENDER_MODE_DIRECT);
+#endif
 	lv_display_set_flush_cb(display, present);
 	LOG_INF("RGB565 direct, two %u-byte buffers at %p and %p",
 		(unsigned int)FRAME_BYTES, (void *)back, (void *)front);
